@@ -2,23 +2,15 @@ package mrunknown404.itemfav.utils;
 
 import org.lwjgl.util.Color;
 
-/**
- * Local replacement for the tiny subset of {@code mrunknown404.unknownlibs.utils.ColorUtils}
- * used by ItemFavorites. Inlining it removes the hard runtime dependency on UnknownLibs while
- * keeping the original {@code #RRGGBB} parsing semantics.
- *
- * <p>This file is part of ItemFavorites and is licensed under the GNU GPL v3.0,
- * the same license as the original mod.</p>
- */
+/** Inlined color parsing; removes the UnknownLibs dependency. Licensed under GPLv3. */
 public final class ColorUtils {
-	/** The mod's default lock color, used as a safe fallback for malformed config values. */
 	public static final String DEFAULT_HEX = "#33c0ff";
 	private static final Color DEFAULT_COLOR = parseRgb(DEFAULT_HEX);
 
 	private ColorUtils() {
 	}
 
-	/** Parses a {@code #RRGGBB} string into an LWJGL color; malformed values fall back to {@link #DEFAULT_COLOR}. */
+	/** Parses #RRGGBB into a color; malformed values fall back to the default. */
 	public static Color hex2Color(String hex) {
 		if (hex == null) {
 			return DEFAULT_COLOR;

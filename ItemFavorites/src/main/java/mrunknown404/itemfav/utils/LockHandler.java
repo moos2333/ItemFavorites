@@ -17,8 +17,10 @@ import mrunknown404.itemfav.Main;
 import mrunknown404.itemfav.utils.compat.InvTweaksCompat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.inventory.Slot;
+import net.minecraft.item.ItemStack;
 import net.minecraftforge.client.event.GuiOpenEvent;
 import net.minecraftforge.common.DimensionManager;
 import net.minecraftforge.common.config.Config;
@@ -28,27 +30,19 @@ import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
-/**
- * Stores which of the 41 player slots are locked. The on-disk JSON is a String array to stay
- * compatible with every previous version of the mod; a boolean cache avoids re-parsing it on
- * every render frame.
- */
 @Config(modid = Main.MOD_ID)
 @Config.LangKey(Main.MOD_ID + ".config.title")
 public final class LockHandler {
-	/** 36 main-inventory + 4 armor + 1 offhand slots, matching the original data format.
-	 * Must be private: Forge's {@code @Config} reflects over public static fields and would try
-	 * to write to a public static final constant. */
 	private static final int SIZE = 41;
 	private static final int OFFHAND_SLOT = 40;
 
 	private static final Gson GSON = new GsonBuilder().create();
 	private static final TypeToken<String[]> STRING_ARRAY = new TypeToken<String[]>() {};
 
-	/** On-disk representation; keep as String[] for save compatibility. */
 	private static String[] lockedArray = defaultArray();
-	/** Parsed, read-optimized mirror of {@link #lockedArray}. */
 	private static final boolean[] LOCKED = new boolean[SIZE];
+	/** Number of locked slots; lets the render and input paths short-circuit at zero cost. */
+	private static int lockedCount;
 
 	static {
 		refreshCache();
@@ -61,17 +55,11 @@ public final class LockHandler {
 		return OFFHAND_SLOT;
 	}
 
-	// ------------------------------------------------------------------
-	// Slot resolution
-	// ------------------------------------------------------------------
+	/** False when nothing is locked, so hotbar/container rendering can be skipped entirely. */
+	public static boolean hasLocks() {
+		return lockedCount != 0;
+	}
 
-	/**
-	 * Maps a GUI slot to a lock-array index. In 1.12.2 the slot index is global to
-	 * {@link InventoryPlayer}: 0-35 main inventory, 36-39 armor, 40 offhand. Slots owned by
-	 * other inventories (chests, crafting grids, etc.) are ignored.
-	 *
-	 * @return a valid index, or -1 if this slot cannot be locked
-	 */
 	public static int resolveSlotIndex(Slot slot) {
 		if (slot == null || !(slot.inventory instanceof InventoryPlayer)) {
 			return -1;
@@ -80,10 +68,6 @@ public final class LockHandler {
 		int idx = slot.getSlotIndex();
 		return idx >= 0 && idx < SIZE ? idx : -1;
 	}
-
-	// ------------------------------------------------------------------
-	// Queries
-	// ------------------------------------------------------------------
 
 	public static boolean isSlotLocked(Slot slot) {
 		int idx = resolveSlotIndex(slot);
@@ -94,7 +78,7 @@ public final class LockHandler {
 		return slot >= 0 && slot < SIZE && LOCKED[slot];
 	}
 
-	/** Live lock state. Do not modify the returned array; use {@link #toggleSlot(int)} instead. */
+	/** Live lock state; do not modify the returned array. */
 	public static boolean[] getLockedArray() {
 		return LOCKED;
 	}
@@ -111,22 +95,25 @@ public final class LockHandler {
 			return;
 		}
 
-		LOCKED[slot] = !LOCKED[slot];
+		if (LOCKED[slot]) {
+			LOCKED[slot] = false;
+			lockedCount--;
+		} else {
+			LOCKED[slot] = true;
+			lockedCount++;
+		}
 		lockedArray[slot] = Boolean.toString(LOCKED[slot]);
 		saveToFile();
 	}
 
-	// ------------------------------------------------------------------
-	// Persistence
-	// ------------------------------------------------------------------
-
-	/** Clears locks on slots whose item is genuinely gone. Called once when a GUI closes,
-	 * never during rendering: clearing mid-frame wiped locks whenever an item was briefly
-	 * held on the cursor or moved by another mod, which made locks appear to be lost. */
+	/** Clears locks on slots whose item is genuinely gone, once when a container GUI closes. */
 	public static void clearStaleLocks() {
+		if (lockedCount == 0) {
+			return;
+		}
+
 		InventoryPlayer inv = Minecraft.getMinecraft().player == null ? null : Minecraft.getMinecraft().player.inventory;
 		if (inv == null || !inv.getItemStack().isEmpty()) {
-			// Cursor still carrying an item; wait until the operation has settled.
 			return;
 		}
 
@@ -135,6 +122,7 @@ public final class LockHandler {
 			if (LOCKED[i] && slotStack(inv, i).isEmpty()) {
 				LOCKED[i] = false;
 				lockedArray[i] = "false";
+				lockedCount--;
 				changed = true;
 			}
 		}
@@ -144,8 +132,7 @@ public final class LockHandler {
 		}
 	}
 
-	/** Returns the stack in {@link InventoryPlayer}'s global slot numbering. */
-	private static net.minecraft.item.ItemStack slotStack(InventoryPlayer inv, int slot) {
+	private static ItemStack slotStack(InventoryPlayer inv, int slot) {
 		if (slot < 36) {
 			return inv.mainInventory.get(slot);
 		}
@@ -167,7 +154,9 @@ public final class LockHandler {
 			Main.logger.error("Failed to save lock data to " + file, e);
 		}
 
-		refreshInvTweaks();
+		if (Loader.isModLoaded("inventorytweaks")) {
+			InvTweaksCompat.reload();
+		}
 	}
 
 	public static void readFromFile() {
@@ -197,21 +186,15 @@ public final class LockHandler {
 			refreshCache();
 		}
 
-		refreshInvTweaks();
-	}
-
-	private static void refreshInvTweaks() {
 		if (Loader.isModLoaded("inventorytweaks")) {
 			InvTweaksCompat.reload();
 		}
 	}
 
-	/** Per-world file name, identical naming rules to the original mod. */
 	private static Path getSaveFile() {
 		String name;
 		Minecraft mc = Minecraft.getMinecraft();
 		if (mc.getCurrentServerData() != null) {
-			// Strip the port (IPv6 hosts are bracketed, so use the last colon).
 			String ip = mc.getCurrentServerData().serverIP;
 			int colon = ip.lastIndexOf(':');
 			name = (colon > 0 ? ip.substring(0, colon) : ip).replace(".", "-");
@@ -222,10 +205,6 @@ public final class LockHandler {
 
 		return Main.dir.toPath().resolve(name + ".dat");
 	}
-
-	// ------------------------------------------------------------------
-	// Internal state helpers
-	// ------------------------------------------------------------------
 
 	private static String[] defaultArray() {
 		String[] arr = new String[SIZE];
@@ -244,11 +223,14 @@ public final class LockHandler {
 		refreshCache();
 	}
 
-	/** Rebuilds the boolean cache from the String array; null entries are treated as false. */
 	private static void refreshCache() {
+		lockedCount = 0;
 		for (int i = 0; i < SIZE; i++) {
 			String s = lockedArray[i];
 			LOCKED[i] = s != null && Boolean.parseBoolean(s);
+			if (LOCKED[i]) {
+				lockedCount++;
+			}
 			if (s == null) {
 				lockedArray[i] = "false";
 			}
@@ -257,9 +239,6 @@ public final class LockHandler {
 
 	@EventBusSubscriber(modid = Main.MOD_ID)
 	private static class EventHandler {
-		/** True while the screen being replaced is a container. Only closing one of those
-		 * should clear stale locks: entering a world also fires GuiOpenEvent(null) while the
-		 * client inventory is still unsynchronized, which would otherwise wipe all locks. */
 		private static boolean closingContainer;
 
 		@SubscribeEvent
@@ -269,15 +248,13 @@ public final class LockHandler {
 			}
 		}
 
-		/** Fires on the client whenever the screen changes. Using GuiOpenEvent rather than a
-		 * per-frame check is what prevents locks from being lost mid-interaction. */
 		@SubscribeEvent
 		public static void onGuiChanged(GuiOpenEvent e) {
 			GuiScreen next = e.getGui();
 			if (next == null && closingContainer && Minecraft.getMinecraft().player != null) {
 				clearStaleLocks();
 			}
-			closingContainer = next instanceof net.minecraft.client.gui.inventory.GuiContainer;
+			closingContainer = next instanceof GuiContainer;
 		}
 	}
 }

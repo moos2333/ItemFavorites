@@ -19,7 +19,6 @@ import net.minecraft.util.ResourceLocation;
 public final class RenderOverlay {
 	public static final ResourceLocation LOCK_ICON = new ResourceLocation(Main.MOD_ID, "textures/gui/lock.png");
 
-	/** Cached color state: recomputed only when the config value changes, not every frame. */
 	private static String cachedHex;
 	private static float cachedR;
 	private static float cachedG;
@@ -41,8 +40,11 @@ public final class RenderOverlay {
 		GlStateManager.color(cachedR, cachedG, cachedB, 1);
 	}
 
-	/** Draws lock icons on player-inventory slots inside a container GUI. */
 	public static void drawScreen(GuiContainer gui) {
+		if (!LockHandler.hasLocks()) {
+			return;
+		}
+
 		List<Slot> slots = gui.inventorySlots.inventorySlots;
 		mc().getTextureManager().bindTexture(LOCK_ICON);
 
@@ -56,18 +58,19 @@ public final class RenderOverlay {
 			Slot slot = slots.get(i);
 			int idx = LockHandler.resolveSlotIndex(slot);
 			if (idx >= 0 && LockHandler.isSlotLocked(idx)) {
-				// x2 coordinates compensate for the 0.5 scale above; the icon renders at half size.
 				gui.drawTexturedModalRect(slot.xPos * 2, slot.yPos * 2, 0, 0, 7, 9);
 			}
 		}
 
-		// popMatrix restores the modelview stack exactly; no manual inverse transforms needed.
 		GlStateManager.popMatrix();
 		GlStateManager.color(1, 1, 1, 1);
 	}
 
-	/** Draws lock icons over the hotbar and offhand slot. */
 	public static void drawHotbar(ScaledResolution res) {
+		if (!LockHandler.hasLocks()) {
+			return;
+		}
+
 		EntityPlayer player = mc().player;
 		if (player == null) {
 			return;
@@ -80,7 +83,6 @@ public final class RenderOverlay {
 		GlStateManager.translate(0, 0, 300);
 		GlStateManager.scale(0.5f, 0.5f, 0.5f);
 
-		// Match the vanilla hotbar layout: slot i starts at scaledWidth/2 - 88 + i*20.
 		final int center = res.getScaledWidth() / 2;
 		final int y = res.getScaledHeight() - 18;
 		for (int i = 0; i < 9; i++) {
@@ -90,12 +92,9 @@ public final class RenderOverlay {
 			}
 		}
 
-		// Offhand slot position follows the primary hand, exactly like vanilla renderHotbar:
-		//   left-handed offhand  -> center - 91 - 29 (background), item at center - 91 - 26
-		//   right-handed offhand -> center + 91      (background), item at center + 91 + 10
 		if (LockHandler.isSlotLocked(LockHandler.getOffhandSlot()) && !player.inventory.offHandInventory.get(0).isEmpty()) {
-			boolean offhandOnLeft = player.getPrimaryHand().opposite() == EnumHandSide.LEFT;
-			int offhandX = offhandOnLeft ? center - 91 - 26 + 1 : center + 91 + 10 + 1;
+			int offhandX = player.getPrimaryHand().opposite() == EnumHandSide.LEFT
+					? center - 91 - 26 + 1 : center + 91 + 10 + 1;
 			mc().ingameGUI.drawTexturedModalRect(offhandX * 2f, y * 2f, 0, 0, 7, 9);
 		}
 

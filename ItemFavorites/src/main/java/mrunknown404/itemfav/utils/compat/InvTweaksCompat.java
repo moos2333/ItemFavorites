@@ -26,13 +26,11 @@ public final class InvTweaksCompat {
 				continue;
 			}
 
-			// D = hotbar, A/B/C = main rows 1/2/3; matches InventoryTweaks' slot naming.
 			char prefix = i < 9 ? 'D' : i < 18 ? 'A' : i < 27 ? 'B' : 'C';
 			lockLines.add(prefix + ((i % 9) + 1) + " LOCKED");
 		}
 
 		try {
-			// A missing or empty rules file is normal on first run; create it rather than bailing out.
 			List<String> lines = Files.exists(dir)
 					? new ArrayList<String>(Files.readAllLines(dir, StandardCharsets.UTF_8))
 					: new ArrayList<String>();

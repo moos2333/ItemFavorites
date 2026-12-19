@@ -16,6 +16,8 @@ GPLv3-licensed.
 - Fixed locks being lost during interaction: stale-lock cleanup now runs once when a container
   GUI closes instead of on every render frame. A guard prevents cleanup on world entry while
   the client inventory is unsynchronized.
+- Fixed number keys moving locked items: hotbar number-key swaps (ClickType.SWAP) are now
+  blocked when either the hovered slot or the target hotbar slot is locked.
 - Removed the hard dependency on UnknownLibs by inlining the color parsing helper.
 - Performance: cached parsed lock state and lock color; added a locked-slot counter so the
   hotbar, container and input paths short-circuit at zero cost when nothing is locked.

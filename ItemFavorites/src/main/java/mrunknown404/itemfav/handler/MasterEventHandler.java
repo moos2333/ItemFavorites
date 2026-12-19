@@ -35,12 +35,28 @@ public final class MasterEventHandler {
 			return;
 		}
 
-		Slot slot = ((GuiContainer) e.getGui()).getSlotUnderMouse();
+		GuiContainer gui = (GuiContainer) e.getGui();
+		Slot slot = gui.getSlotUnderMouse();
+		int eventKey = Keyboard.getEventKey();
+
+		// Number keys swap the hovered slot with a hotbar slot (ClickType.SWAP), bypassing
+		// the mouse guard. Block only when a locked slot is on either side of the swap,
+		// matching the vanilla trigger (empty cursor, hovered slot present).
+		if (LockHandler.hasLocks() && slot != null && Minecraft.getMinecraft().player != null
+				&& Minecraft.getMinecraft().player.inventory.getItemStack().isEmpty()) {
+			net.minecraft.client.settings.KeyBinding[] hotbar = Minecraft.getMinecraft().gameSettings.keyBindsHotbar;
+			for (int i = 0; i < hotbar.length; i++) {
+				if (hotbar[i].isActiveAndMatches(eventKey) && (LockHandler.isSlotLocked(slot) || LockHandler.isSlotLocked(i))) {
+					e.setCanceled(true);
+					return;
+				}
+			}
+		}
+
 		if (slot == null || LockHandler.resolveSlotIndex(slot) < 0) {
 			return;
 		}
 
-		int eventKey = Keyboard.getEventKey();
 		if (Main.KEY_NEW_DROP.isActiveAndMatches(eventKey)) {
 			if (LockHandler.hasLocks() && LockHandler.isSlotLocked(slot)) {
 				e.setCanceled(true);

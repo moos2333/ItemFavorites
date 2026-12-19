@@ -7,55 +7,48 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
+import mrunknown404.itemfav.Main;
 import mrunknown404.itemfav.utils.LockHandler;
-import mrunknown404.unknownlibs.utils.MathUtils;
 
-public class InvTweaksCompat {
+/** Keeps InventoryTweaks' lock rules in sync with the mod's locked slots. */
+public final class InvTweaksCompat {
 	public static final String START_LINE = "# ItemFavorites Config (Warning! Everything past this line will be deleted!) ->";
 	public static Path dir;
-	
+
+	private InvTweaksCompat() {
+	}
+
 	public static void reload() {
 		List<String> lockLines = new ArrayList<String>();
+		boolean[] locks = LockHandler.getLockedArray();
 		for (int i = 0; i < 36; i++) {
-			boolean has = LockHandler.isSlotLocked(i);
-			
-			String prefix = "null";
-			if (has) {
-				if (MathUtils.within(i, 0, 8)) {
-					prefix = "D";
-				} else if (MathUtils.within(i, 9, 17)) {
-					prefix = "A";
-				} else if (MathUtils.within(i, 18, 26)) {
-					prefix = "B";
-				} else if (MathUtils.within(i, 27, 35)) {
-					prefix = "C";
-				}
-				
-				lockLines.add(prefix + ((i % 9) + 1) + " LOCKED");
+			if (!locks[i]) {
+				continue;
 			}
+
+			// D = hotbar, A/B/C = main rows 1/2/3; matches InventoryTweaks' slot naming.
+			char prefix = i < 9 ? 'D' : i < 18 ? 'A' : i < 27 ? 'B' : 'C';
+			lockLines.add(prefix + ((i % 9) + 1) + " LOCKED");
 		}
-		
+
 		try {
-			List<String> lines = Files.readAllLines(dir, StandardCharsets.UTF_8);
-			if (lines == null || lines.isEmpty()) {
-				System.err.println("COULD NOT FIND 'InvTweaksRules.txt'!");
-				return;
-			}
-			
-			if (!lines.contains(START_LINE)) {
+			// A missing or empty rules file is normal on first run; create it rather than bailing out.
+			List<String> lines = Files.exists(dir)
+					? new ArrayList<String>(Files.readAllLines(dir, StandardCharsets.UTF_8))
+					: new ArrayList<String>();
+
+			int marker = lines.indexOf(START_LINE);
+			if (marker >= 0) {
+				lines = new ArrayList<String>(lines.subList(0, marker));
+			} else if (!lines.isEmpty()) {
 				lines.add("");
-			} else {
-				lines = lines.subList(0, lines.indexOf(START_LINE));
 			}
-			
+
 			lines.add(START_LINE);
-			for (String s : lockLines) {
-				lines.add(s);
-			}
-			
+			lines.addAll(lockLines);
 			Files.write(dir, lines, StandardCharsets.UTF_8);
 		} catch (IOException e) {
-			e.printStackTrace();
+			Main.logger.error("Failed to update InvTweaks rules at " + dir, e);
 		}
 	}
 }

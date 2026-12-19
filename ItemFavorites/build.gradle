@@ -1,46 +1,49 @@
-buildscript {
-    repositories {
-        jcenter()
-        maven { url = "https://files.minecraftforge.net/maven" }
-    }
-    dependencies {
-        classpath 'net.minecraftforge.gradle:ForgeGradle:2.3-SNAPSHOT'
-    }
+import com.gtnewhorizons.retrofuturagradle.mcp.InjectTagsTask
+
+plugins {
+    id 'java'
+    id 'java-library'
+    id 'com.gtnewhorizons.retrofuturagradle' version '2.0.3'
 }
-apply plugin: 'net.minecraftforge.gradle.forge'
-//Only edit below this line, the above code adds and enables the necessary things for Forge to be setup.
 
+version = getProperty('mod_version').toString().trim()
+group = getProperty('root_package').toString().trim()
 
-version = "[${mc_version}]-${version}"
-archivesBaseName = project.archivesBaseName
+base {
+    archivesName = 'ItemFavorites'
+}
 
-sourceCompatibility = targetCompatibility = '1.8' // Need this here so eclipse task generates correctly.
-compileJava {
-    sourceCompatibility = targetCompatibility = '1.8'
+// Gradle runs on JDK 25, while the mod is compiled and run with a Java 8 toolchain
+// (an installed one is auto-detected, or one is downloaded via the foojay resolver)
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(8)
+    }
+    withSourcesJar()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
 }
 
 minecraft {
-    version = "${mc_version}-14.23.5.2847"
-    runDir = "run"
+    mcVersion.set(getProperty('mc_version').toString().trim())
+    mcpMappingChannel.set(getProperty('mapping_channel').toString().trim())
+    mcpMappingVersion.set(getProperty('mapping_version').toString().trim())
+    username.set('Developer')
 
-    mappings = "snapshot_20171003"
+    extraRunJvmArguments.add('-ea:' + group)
 }
 
-dependencies {
-
+repositories {
+    mavenCentral()
 }
 
-processResources {
-    inputs.property "version", project.version
-    inputs.property "mcversion", project.minecraft.version
+// Put the version from gradle.properties into mcmod.info
+tasks.named('processResources') {
+    inputs.property 'version', project.version
 
-    from(sourceSets.main.resources.srcDirs) {
-        include 'mcmod.info'
-
-        expand 'version':project.version, 'mcversion':project.minecraft.version
-    }
-
-    from(sourceSets.main.resources.srcDirs) {
-        exclude 'mcmod.info'
+    filesMatching('mcmod.info') {
+        expand 'version': project.version
     }
 }

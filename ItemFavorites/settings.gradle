@@ -2,8 +2,8 @@ pluginManagement {
     repositories {
         maven {
             // RetroFuturaGradle (and other GTNH plugins) are published here, not on the Gradle Plugin Portal
-            name 'GTNH Maven'
-            url 'https://nexus.gtnewhorizons.com/repository/public/'
+            name = 'GTNH Maven'
+            url = 'https://nexus.gtnewhorizons.com/repository/public/'
             mavenContent {
                 includeGroup 'com.gtnewhorizons'
                 includeGroup 'com.gtnewhorizons.retrofuturagradle'

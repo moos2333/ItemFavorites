@@ -18,6 +18,8 @@ GPLv3-licensed.
   the client inventory is unsynchronized.
 - Fixed number keys moving locked items: hotbar number-key swaps (ClickType.SWAP) are now
   blocked when either the hovered slot or the target hotbar slot is locked.
+- Fixed GUI lighting state: lock icons no longer leave lighting disabled for the dragged-item
+  render that follows DrawForeground.
 - Removed the hard dependency on UnknownLibs by inlining the color parsing helper.
 - Performance: cached parsed lock state and lock color; added a locked-slot counter so the
   hotbar, container and input paths short-circuit at zero cost when nothing is locked.

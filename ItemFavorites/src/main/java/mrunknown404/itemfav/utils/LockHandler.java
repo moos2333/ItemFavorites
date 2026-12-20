@@ -41,7 +41,7 @@ public final class LockHandler {
 
 	private static String[] lockedArray = defaultArray();
 	private static final boolean[] LOCKED = new boolean[SIZE];
-	/** Number of locked slots; lets the render and input paths short-circuit at zero cost. */
+	/** Locked-slot count for zero-cost idle short-circuiting. */
 	private static int lockedCount;
 
 	static {
@@ -55,7 +55,6 @@ public final class LockHandler {
 		return OFFHAND_SLOT;
 	}
 
-	/** False when nothing is locked, so hotbar/container rendering can be skipped entirely. */
 	public static boolean hasLocks() {
 		return lockedCount != 0;
 	}
@@ -78,7 +77,7 @@ public final class LockHandler {
 		return slot >= 0 && slot < SIZE && LOCKED[slot];
 	}
 
-	/** Live lock state; do not modify the returned array. */
+	/** Live state; do not modify. */
 	public static boolean[] getLockedArray() {
 		return LOCKED;
 	}
@@ -106,7 +105,7 @@ public final class LockHandler {
 		saveToFile();
 	}
 
-	/** Clears locks on slots whose item is genuinely gone, once when a container GUI closes. */
+	/** Clears locks on empty slots; called once when a container GUI closes. */
 	public static void clearStaleLocks() {
 		if (lockedCount == 0) {
 			return;

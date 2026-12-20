@@ -13,8 +13,7 @@ base {
     archivesName = 'ItemFavorites'
 }
 
-// Gradle runs on JDK 25, while the mod is compiled and run with a Java 8 toolchain
-// (an installed one is auto-detected, or one is downloaded via the foojay resolver)
+// Gradle runs on JDK 25; the mod compiles and runs on Java 8.
 java {
     toolchain {
         languageVersion = JavaLanguageVersion.of(8)
@@ -39,7 +38,6 @@ repositories {
     mavenCentral()
 }
 
-// Put the version from gradle.properties into mcmod.info
 tasks.named('processResources') {
     inputs.property 'version', project.version
 

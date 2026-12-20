@@ -64,8 +64,7 @@ public final class RenderOverlay {
 
 		GlStateManager.popMatrix();
 		GlStateManager.color(1, 1, 1, 1);
-		// DrawForeground fires right after vanilla enables GUI item lighting, which is still
-		// needed to render the dragged stack. Restore it before returning.
+		// Vanilla renders the dragged stack with lighting right after this event.
 		GlStateManager.enableLighting();
 	}
 

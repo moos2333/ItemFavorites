@@ -23,7 +23,6 @@ public final class ColorUtils {
 
 		if (s.length() == 6) {
 			try {
-				// Single parse + bit extraction instead of three substrings / parseInt calls
 				int rgb = Integer.parseInt(s, 16);
 				Color c = new Color();
 				c.setRed((rgb >> 16) & 0xFF);
@@ -31,7 +30,7 @@ public final class ColorUtils {
 				c.setBlue(rgb & 0xFF);
 				return c;
 			} catch (NumberFormatException ignored) {
-				// fall through to the default below
+				// fall through to default
 			}
 		}
 

@@ -1,7 +1,7 @@
 pluginManagement {
     repositories {
         maven {
-            // RetroFuturaGradle (and other GTNH plugins) are published here, not on the Gradle Plugin Portal
+            // RFG is published on GTNH Maven, not the Plugin Portal
             name = 'GTNH Maven'
             url = 'https://nexus.gtnewhorizons.com/repository/public/'
             mavenContent {
@@ -15,7 +15,6 @@ pluginManagement {
 }
 
 plugins {
-    // Automatic Java toolchain provisioning; only downloads a JDK if no local Java 8 is detected
     id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
 }
 

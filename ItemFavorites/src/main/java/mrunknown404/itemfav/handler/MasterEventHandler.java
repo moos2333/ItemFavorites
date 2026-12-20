@@ -39,9 +39,7 @@ public final class MasterEventHandler {
 		Slot slot = gui.getSlotUnderMouse();
 		int eventKey = Keyboard.getEventKey();
 
-		// Number keys swap the hovered slot with a hotbar slot (ClickType.SWAP), bypassing
-		// the mouse guard. Block only when a locked slot is on either side of the swap,
-		// matching the vanilla trigger (empty cursor, hovered slot present).
+		// Number-key swaps bypass the mouse guard; block them when a locked slot is involved.
 		if (LockHandler.hasLocks() && slot != null && Minecraft.getMinecraft().player != null
 				&& Minecraft.getMinecraft().player.inventory.getItemStack().isEmpty()) {
 			net.minecraft.client.settings.KeyBinding[] hotbar = Minecraft.getMinecraft().gameSettings.keyBindsHotbar;

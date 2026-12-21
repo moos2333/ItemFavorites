@@ -25,6 +25,8 @@ GPLv3-licensed.
   hotbar, container and input paths short-circuit at zero cost when nothing is locked.
 - Stability: safer save-file handling, IPv6 server names, key-repeat protection, and
   InventoryTweaks rules created when missing.
+- Display name is now "Item Favorites Continued" to distinguish this unofficial fork;
+  the mod ID stays `itemfav` to preserve existing save/config compatibility.
 - Added this changelog for GPLv3 attribution.
 
 ## 1.2.2 (upstream)

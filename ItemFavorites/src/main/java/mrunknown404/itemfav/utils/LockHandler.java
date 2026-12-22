@@ -250,10 +250,14 @@ public final class LockHandler {
 		@SubscribeEvent
 		public static void onGuiChanged(GuiOpenEvent e) {
 			GuiScreen next = e.getGui();
-			if (next == null && closingContainer && Minecraft.getMinecraft().player != null) {
+			boolean nextIsContainer = next instanceof GuiContainer;
+			// Clear on open too: after respawn the server syncs the inventory (soulbound items
+			// may move), so the first GUI view must already show the correct state. The inventory
+			// is guaranteed synced by the time a container opens, unlike on world join.
+			if (Minecraft.getMinecraft().player != null && (nextIsContainer || (next == null && closingContainer))) {
 				clearStaleLocks();
 			}
-			closingContainer = next instanceof GuiContainer;
+			closingContainer = nextIsContainer;
 		}
 	}
 }

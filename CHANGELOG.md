@@ -7,6 +7,13 @@ The original author did not place license headers in individual source files; th
 records that the entire project, including all modifications in this branch, remains
 GPLv3-licensed.
 
+## 1.2.4 (this branch)
+
+- Fix stale locks after respawn: clears empty locked slots when a container GUI opens as
+  well as when it closes. Previously a respawn restored locks from disk before the server
+  synced the inventory, so a slot emptied by soulbound items stayed locked until the GUI
+  was opened and closed once.
+
 ## 1.2.3 (this branch)
 
 - Build system: migrated from ForgeGradle 2.3 / Gradle 2.14 to RetroFuturaGradle 2.0.3 with

@@ -111,7 +111,8 @@ public final class LockHandler {
 			return;
 		}
 
-		InventoryPlayer inv = Minecraft.getMinecraft().player == null ? null : Minecraft.getMinecraft().player.inventory;
+		Minecraft mc = Minecraft.getMinecraft();
+		InventoryPlayer inv = mc.player == null ? null : mc.player.inventory;
 		if (inv == null || !inv.getItemStack().isEmpty()) {
 			return;
 		}
@@ -180,10 +181,11 @@ public final class LockHandler {
 			Main.logger.warn("Loaded lock data was invalid, resetting to defaults");
 			resetToDefault();
 			saveToFile();
-		} else {
-			lockedArray = arr;
-			refreshCache();
+			return;
 		}
+
+		lockedArray = arr;
+		refreshCache();
 
 		if (Loader.isModLoaded("inventorytweaks")) {
 			InvTweaksCompat.reload();
@@ -196,7 +198,10 @@ public final class LockHandler {
 		if (mc.getCurrentServerData() != null) {
 			String ip = mc.getCurrentServerData().serverIP;
 			int colon = ip.lastIndexOf(':');
-			name = (colon > 0 ? ip.substring(0, colon) : ip).replace(".", "-");
+			if (colon > 0 && ip.indexOf(']') < colon) {
+				ip = ip.substring(0, colon);
+			}
+			name = ip.replace(".", "-").replace(':', '-').replace('[', '-').replace(']', '-');
 		} else {
 			String root = DimensionManager.getCurrentSaveRootDirectory().toString();
 			name = new File(root).getName().replace(" ", "");

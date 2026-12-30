@@ -12,7 +12,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.Slot;
 import net.minecraftforge.client.event.GuiContainerEvent;
 import net.minecraftforge.client.event.GuiScreenEvent.KeyboardInputEvent;
-import net.minecraftforge.client.event.GuiScreenEvent.MouseInputEvent;
+import net.minecraftforge.client.event.GuiScreenEvent.MouseInputEvent.Pre;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.event.entity.EntityJoinWorldEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
@@ -42,9 +42,10 @@ public final class MasterEventHandler {
 		// Number-key swaps bypass the mouse guard; block them when a locked slot is involved.
 		if (LockHandler.hasLocks() && slot != null && Minecraft.getMinecraft().player != null
 				&& Minecraft.getMinecraft().player.inventory.getItemStack().isEmpty()) {
+			boolean hoveredLocked = LockHandler.isSlotLocked(slot);
 			net.minecraft.client.settings.KeyBinding[] hotbar = Minecraft.getMinecraft().gameSettings.keyBindsHotbar;
 			for (int i = 0; i < hotbar.length; i++) {
-				if (hotbar[i].isActiveAndMatches(eventKey) && (LockHandler.isSlotLocked(slot) || LockHandler.isSlotLocked(i))) {
+				if (hotbar[i].isActiveAndMatches(eventKey) && (hoveredLocked || LockHandler.isSlotLocked(i))) {
 					e.setCanceled(true);
 					return;
 				}
@@ -68,7 +69,7 @@ public final class MasterEventHandler {
 	}
 
 	@SubscribeEvent
-	public void onGuiScreenEvent(MouseInputEvent e) {
+	public void onGuiMouseInputEvent(Pre e) {
 		if (!LockHandler.hasLocks() || !(e.getGui() instanceof GuiContainer)) {
 			return;
 		}

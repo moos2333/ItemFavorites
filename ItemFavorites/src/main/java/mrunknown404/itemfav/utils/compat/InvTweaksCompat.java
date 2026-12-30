@@ -37,7 +37,7 @@ public final class InvTweaksCompat {
 
 			int marker = lines.indexOf(START_LINE);
 			if (marker >= 0) {
-				lines = new ArrayList<String>(lines.subList(0, marker));
+				lines.subList(marker, lines.size()).clear();
 			} else if (!lines.isEmpty()) {
 				lines.add("");
 			}

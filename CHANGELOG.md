@@ -7,6 +7,17 @@ The original author did not place license headers in individual source files; th
 records that the entire project, including all modifications in this branch, remains
 GPLv3-licensed.
 
+## 1.2.5 (this branch)
+
+- Fix IPv6 server save names: strip only a trailing port and sanitize filename-invalid
+  characters, so locking no longer crashes on IPv6 servers. Existing IPv4 and domain
+  save names are unchanged.
+- Listen to `MouseInputEvent.Pre` instead of its parent event: cancelling the event already
+  skips vanilla input and the `Post` phase, removing a redundant callback per mouse event.
+- Minor cleanup: hoist the hovered-slot lock check out of the hotbar key loop, avoid a
+  duplicate InventoryTweaks rule reload when recovering from a corrupt save, and truncate
+  rule lines in place.
+
 ## 1.2.4 (this branch)
 
 - Fix stale locks after respawn: clears empty locked slots when a container GUI opens as
